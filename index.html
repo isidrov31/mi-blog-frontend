@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi Blog</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; min-height: 100vh; }
+
+    #auth-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+    .auth-box { background: white; border-radius: 16px; border: 1px solid #e5e5e5; padding: 2rem; width: 100%; max-width: 400px; }
+    .auth-box h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+    .auth-box p  { font-size: 0.85rem; color: #888; margin-bottom: 1.5rem; }
+    .auth-tabs { display: flex; margin-bottom: 1.5rem; border-bottom: 1px solid #e5e5e5; }
+    .auth-tabs button { flex: 1; padding: 0.65rem; border: none; background: none; cursor: pointer; font-size: 0.9rem; color: #888; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s; }
+    .auth-tabs button.active { color: #1a1a2e; border-bottom-color: #1a1a2e; font-weight: 600; }
+
+    #app-screen { display: none; min-height: 100vh; }
+    header { background: #1a1a2e; color: white; padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 1.1rem; font-weight: 600; }
+    .header-right { display: flex; align-items: center; gap: 1rem; }
+    .user-badge { font-size: 0.8rem; background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 999px; }
+
+    nav { background: white; border-bottom: 1px solid #e5e5e5; display: flex; overflow-x: auto; }
+    nav button { padding: 0.85rem 1.3rem; border: none; background: none; cursor: pointer; font-size: 0.88rem; color: #666; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.15s; }
+    nav button:hover { color: #1a1a2e; background: #f9f9f9; }
+    nav button.active { color: #1a1a2e; border-bottom-color: #1a1a2e; font-weight: 600; }
+
+    main { max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    .panel { display: none; }
+    .panel.visible { display: block; }
+
+    .card { background: white; border-radius: 12px; border: 1px solid #e5e5e5; padding: 1.5rem; margin-bottom: 1rem; }
+    .card h2 { font-size: 1rem; margin-bottom: 1rem; color: #333; }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.85rem; color: #555; margin-bottom: 0.35rem; }
+    .form-group input, .form-group textarea { width: 100%; padding: 0.6rem 0.8rem; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem; font-family: inherit; transition: border-color 0.15s; }
+    .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #1a1a2e; }
+    .form-group textarea { resize: vertical; min-height: 100px; }
+
+    .btn { padding: 0.65rem 1.2rem; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 500; transition: opacity 0.15s; }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: #1a1a2e; color: white; }
+    .btn-danger  { background: #ef4444; color: white; }
+    .btn-ghost   { background: transparent; color: #888; border: 1px solid #ddd; }
+    .btn-sm      { padding: 0.35rem 0.8rem; font-size: 0.8rem; }
+    .btn-full    { width: 100%; }
+
+    .response-box { background: #0f172a; color: #4ade80; border-radius: 8px; padding: 1rem; font-family: monospace; font-size: 0.82rem; white-space: pre-wrap; word-break: break-all; min-height: 60px; margin-top: 1rem; max-height: 260px; overflow-y: auto; }
+
+    .post-item { border: 1px solid #e5e5e5; border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; background: white; }
+    .post-item h3 { font-size: 0.95rem; margin-bottom: 0.25rem; }
+    .post-item p  { font-size: 0.82rem; color: #666; }
+    .post-item .meta { font-size: 0.75rem; color: #999; margin-top: 0.3rem; }
+    .post-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+
+    .alert { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.875rem; }
+    .alert-info  { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .alert-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .url-bar { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 0.8rem; font-family: monospace; font-size: 0.82rem; color: #475569; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .method        { background: #1a1a2e; color: white; font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+    .method.post   { background: #16a34a; }
+    .method.put    { background: #d97706; }
+    .method.delete { background: #dc2626; }
+
+    #posts-list { margin-top: 1rem; }
+    .empty-state { color: #999; font-size: 0.85rem; margin-top: 0.75rem; }
+  </style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <h1>Mi Blog</h1>
+    <p>Iniciá sesión para gestionar tus posts</p>
+    <div class="auth-tabs">
+      <button class="active" onclick="switchTab('login', this)">Iniciar sesión</button>
+      <button onclick="switchTab('register', this)">Registrarse</button>
+    </div>
+    <div id="auth-error" style="display:none" class="alert alert-error"></div>
+
+    <div id="tab-login">
+      <div class="form-group"><label>Email</label><input id="login-email" type="email" placeholder="tu@email.com"></div>
+      <div class="form-group"><label>Contraseña</label><input id="login-password" type="password" placeholder="••••••"></div>
+      <button class="btn btn-primary btn-full" onclick="login()">Entrar</button>
+    </div>
+
+    <div id="tab-register" style="display:none">
+      <div class="form-group"><label>Nombre</label><input id="reg-nombre" type="text" placeholder="Tu nombre"></div>
+      <div class="form-group"><label>Email</label><input id="reg-email" type="email" placeholder="tu@email.com"></div>
+      <div class="form-group"><label>Contraseña</label><input id="reg-password" type="password" placeholder="Mínimo 6 caracteres"></div>
+      <button class="btn btn-primary btn-full" onclick="register()">Crear cuenta</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-screen">
+  <header>
+    <h1>Mi Blog — Panel</h1>
+    <div class="header-right">
+      <span class="user-badge" id="user-name">-</span>
+      <button class="btn btn-sm" style="background:rgba(255,255,255,0.15);color:white;border:none" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showPanel('listar', this)">Ver posts</button>
+    <button onclick="showPanel('crear', this)">Crear post</button>
+    <button onclick="showPanel('buscar', this)">Buscar por ID</button>
+    <button onclick="showPanel('editar', this)">Editar</button>
+    <button onclick="showPanel('borrar', this)">Borrar</button>
+  </nav>
+
+  <main>
+
+    <div id="panel-listar" class="panel visible">
+      <div class="card">
+        <h2>Todos los posts</h2>
+        <div class="url-bar"><span class="method">GET</span> /api/posts</div>
+        <button class="btn btn-primary" onclick="listarPosts()">Cargar posts</button>
+        <div id="posts-list"></div>
+      </div>
+    </div>
+
+    <div id="panel-crear" class="panel">
+      <div class="card">
+        <h2>Crear nuevo post</h2>
+        <div class="url-bar"><span class="method post">POST</span> /api/posts 🔒</div>
+        <div class="form-group"><label>Título *</label><input id="new-titulo" type="text" placeholder="Título del post"></div>
+        <div class="form-group"><label>Contenido *</label><textarea id="new-contenido" placeholder="Contenido..."></textarea></div>
+        <div class="form-group"><label>Autor (opcional)</label><input id="new-autor" type="text"></div>
+        <button class="btn btn-primary" onclick="crearPost()">Crear post</button>
+        <div id="res-crear" class="response-box" style="display:none"></div>
+      </div>
+    </div>
+
+    <div id="panel-buscar" class="panel">
+      <div class="card">
+        <h2>Buscar post por ID</h2>
+        <div class="url-bar"><span class="method">GET</span> /api/posts/:id</div>
+        <div class="form-group"><label>ID</label><input id="get-id" type="number" placeholder="1"></div>
+        <button class="btn btn-primary" onclick="buscarPost()">Buscar</button>
+        <div id="res-buscar" class="response-box" style="display:none"></div>
+      </div>
+    </div>
+
+    <div id="panel-editar" class="panel">
+      <div class="card">
+        <h2>Editar post</h2>
+        <div class="url-bar"><span class="method put">PUT</span> /api/posts/:id 🔒</div>
+        <div class="form-group"><label>ID del post</label><input id="edit-id" type="number" placeholder="1"></div>
+        <div class="form-group"><label>Título</label><input id="edit-titulo" type="text"></div>
+        <div class="form-group"><label>Contenido</label><textarea id="edit-contenido"></textarea></div>
+        <div class="form-group"><label>Autor</label><input id="edit-autor" type="text"></div>
+        <button class="btn btn-primary" onclick="editarPost()">Guardar cambios</button>
+        <div id="res-editar" class="response-box" style="display:none"></div>
+      </div>
+    </div>
+
+    <div id="panel-borrar" class="panel">
+      <div class="card">
+        <h2>Borrar post</h2>
+        <div class="url-bar"><span class="method delete">DELETE</span> /api/posts/:id 🔒</div>
+        <div class="alert alert-error">Esta acción es permanente.</div>
+        <div class="form-group"><label>ID del post</label><input id="del-id" type="number" placeholder="1"></div>
+        <button class="btn btn-danger" onclick="borrarPost()">Borrar post</button>
+        <div id="res-borrar" class="response-box" style="display:none"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const API = 'http://170.239.87.19:3000/api';
+
+  // Estado en memoria (no localStorage)
+  let token   = null;
+  let usuario = null;
+
+  // ===== AUTH =====
+
+  function switchTab(tab, btn) {
+    document.getElementById('tab-login').style.display    = tab === 'login'    ? '' : 'none';
+    document.getElementById('tab-register').style.display = tab === 'register' ? '' : 'none';
+    document.querySelectorAll('.auth-tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('auth-error').style.display = 'none';
+  }
+
+  function showAuthError(msg) {
+    const el = document.getElementById('auth-error');
+    el.textContent = msg;
+    el.style.display = '';
+  }
+
+  async function login() {
+    const email    = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!email || !password) return showAuthError('Completá todos los campos.');
+    try {
+      const res  = await fetch(API + '/auth/login', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!data.ok) return showAuthError(data.error);
+      token   = data.token;
+      usuario = data.usuario;
+      mostrarApp();
+    } catch (e) {
+      showAuthError('No se pudo conectar al servidor. ¿Está corriendo el backend?');
+    }
+  }
+
+  async function register() {
+    const nombre   = document.getElementById('reg-nombre').value.trim();
+    const email    = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (!nombre || !email || !password) return showAuthError('Completá todos los campos.');
+    try {
+      const res  = await fetch(API + '/auth/register', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ nombre, email, password })
+      });
+      const data = await res.json();
+      if (!data.ok) return showAuthError(data.error);
+      // Registro OK → login automático
+      document.getElementById('login-email').value    = email;
+      document.getElementById('login-password').value = password;
+      await login();
+    } catch (e) {
+      showAuthError('No se pudo conectar al servidor.');
+    }
+  }
+
+  function logout() {
+    token   = null;
+    usuario = null;
+    document.getElementById('app-screen').style.display  = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('login-email').value    = '';
+    document.getElementById('login-password').value = '';
+  }
+
+  function mostrarApp() {
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display  = 'block';
+    document.getElementById('user-name').textContent     = usuario ? usuario.nombre : '';
+    listarPosts();
+  }
+
+  // ===== HELPERS =====
+
+  function authHeaders() {
+    return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+  }
+
+  function showRes(id, data) {
+    const el = document.getElementById(id);
+    el.style.display = '';
+    el.textContent   = JSON.stringify(data, null, 2);
+  }
+
+  function showPanel(name, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('visible'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('visible');
+    if (btn) btn.classList.add('active');
+  }
+
+  // ===== POSTS =====
+
+  async function listarPosts() {
+    const list = document.getElementById('posts-list');
+    list.innerHTML = '<p class="empty-state">Cargando...</p>';
+    try {
+      const res  = await fetch(API + '/posts');
+      const data = await res.json();
+      if (!data.ok || !data.data.length) {
+        list.innerHTML = '<p class="empty-state">No hay posts todavía.</p>';
+        return;
+      }
+      list.innerHTML = data.data.map(p => `
+        <div class="post-item">
+          <div>
+            <h3>${p.titulo}</h3>
+            <p>${p.contenido.substring(0, 120)}${p.contenido.length > 120 ? '…' : ''}</p>
+            <div class="meta">Por ${p.autor} · ID: ${p.id}</div>
+          </div>
+          <div class="post-actions">
+            <button class="btn btn-sm btn-ghost" onclick="cargarEditar(${p.id}, \`${p.titulo}\`, \`${p.contenido}\`, \`${p.autor}\`)">Editar</button>
+            <button class="btn btn-sm btn-danger" onclick="confirmarBorrar(${p.id})">Borrar</button>
+          </div>
+        </div>
+      `).join('');
+    } catch (e) {
+      list.innerHTML = '<p class="empty-state" style="color:#ef4444">Error al cargar. ¿Está corriendo el backend?</p>';
+    }
+  }
+
+  async function crearPost() {
+    const body = {
+      titulo:    document.getElementById('new-titulo').value,
+      contenido: document.getElementById('new-contenido').value,
+      autor:     document.getElementById('new-autor').value || (usuario ? usuario.nombre : 'Anónimo'),
+    };
+    if (!body.titulo || !body.contenido) return alert('Título y contenido son obligatorios.');
+    try {
+      const res  = await fetch(API + '/posts', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+      const data = await res.json();
+      showRes('res-crear', data);
+      if (data.ok) {
+        document.getElementById('new-titulo').value    = '';
+        document.getElementById('new-contenido').value = '';
+        document.getElementById('new-autor').value     = '';
+      }
+    } catch { showRes('res-crear', { error: 'No se pudo conectar.' }); }
+  }
+
+  async function buscarPost() {
+    try {
+      const res = await fetch(API + '/posts/' + document.getElementById('get-id').value);
+      showRes('res-buscar', await res.json());
+    } catch { showRes('res-buscar', { error: 'No se pudo conectar.' }); }
+  }
+
+  async function editarPost() {
+    const id   = document.getElementById('edit-id').value;
+    const body = {
+      titulo:    document.getElementById('edit-titulo').value,
+      contenido: document.getElementById('edit-contenido').value,
+      autor:     document.getElementById('edit-autor').value,
+    };
+    try {
+      const res = await fetch(API + '/posts/' + id, { method: 'PUT', headers: authHeaders(), body: JSON.stringify(body) });
+      showRes('res-editar', await res.json());
+    } catch { showRes('res-editar', { error: 'No se pudo conectar.' }); }
+  }
+
+  async function borrarPost() {
+    const id = document.getElementById('del-id').value;
+    if (!id) return alert('Ingresá un ID.');
+    try {
+      const res  = await fetch(API + '/posts/' + id, { method: 'DELETE', headers: authHeaders() });
+      const data = await res.json();
+      showRes('res-borrar', data);
+      if (data.ok) { document.getElementById('del-id').value = ''; listarPosts(); }
+    } catch { showRes('res-borrar', { error: 'No se pudo conectar.' }); }
+  }
+
+  function cargarEditar(id, titulo, contenido, autor) {
+    document.getElementById('edit-id').value        = id;
+    document.getElementById('edit-titulo').value    = titulo;
+    document.getElementById('edit-contenido').value = contenido;
+    document.getElementById('edit-autor').value     = autor;
+    showPanel('editar');
+    document.querySelectorAll('nav button')[3].classList.add('active');
+  }
+
+  function confirmarBorrar(id) {
+    if (confirm(`¿Seguro que querés borrar el post #${id}?`)) {
+      document.getElementById('del-id').value = id;
+      borrarPost();
+    }
+  }
+</script>
+</body>
+</html>
